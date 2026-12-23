@@ -27,6 +27,33 @@ jobs:
           python-version: "3.11"
           cache: pip
       - run: pip install -r requirements.txt
+        
+      - name: Test OANDA authentication
+        env:
+          OANDA_TOKEN: ${{ secrets.OANDA_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os
+          import requests
+
+          token = os.getenv("OANDA_TOKEN", "").strip()
+
+          print("Token present:", bool(token))
+          print("Token length:", len(token))
+
+          if not token:
+              raise SystemExit("OANDA_TOKEN is missing")
+
+          response = requests.get(
+              "https://api-fxpractice.oanda.com/v3/accounts",
+              headers={"Authorization": f"Bearer {token}"},
+              timeout=20
+          )
+
+          print("HTTP status:", response.status_code)
+          print("Response:", response.text[:1000])
+          PY
+
       - run: python bot.py ${{ github.event.inputs.mode }}
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
